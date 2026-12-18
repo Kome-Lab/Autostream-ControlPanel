@@ -3,7 +3,7 @@
 export const pollingCurrentBase = "65a601fc9d4f15c93083e9be4ab9e71586fdba69";
 export const pollingCurrentTree = "2624414bc4e1cb4bd304faccf82e5d22e3201dd2";
 export const pollingCurrentFixturePath = "web/tests/fixtures/ui-regression/polling-current-source-delta.json";
-export const pollingCurrentFixtureSHA256 = "e68926f777481791a22cc102a6df66ca0deb7e72ca0ca1a068fb8887cad4b319";
+export const pollingCurrentFixtureSHA256 = "07b3de0743cc2d8307aa4574f2bb8d0e2652aec7ff30c04665657b8c24b9c28b";
 export const pollingLegacyFixturePath = "web/tests/fixtures/ui-regression/polling-legacy-parity.json";
 export const pollingLegacyFixtureSHA256 = "b2df0a26ef1f77a08a0ddbfe8762b7e77a583c21ba8ed03d22373e4ebce764a8";
 export const pollingCurrentPaths = Object.freeze([
@@ -37,6 +37,7 @@ export const pollingCurrentPaths = Object.freeze([
   "internal/database/node_selection_activation_v2_proof_test.go",
   "internal/database/node_selection_migration_test.go",
   "internal/database/stream_settings_revision_mariadb_test.go",
+  "internal/httpapi/account_avatar.go",
   "internal/httpapi/control_platform_features.go",
   "internal/httpapi/control_platform_visual_cover.go",
   "internal/httpapi/media_upload_operation.go",
@@ -50,6 +51,7 @@ export const pollingCurrentPaths = Object.freeze([
   "internal/httpapi/resource_update_errors.go",
   "internal/httpapi/routes_characterization_test.go",
   "internal/httpapi/routes_media_upload_characterization_test.go",
+  "internal/httpapi/server_account_avatar_lifecycle_test.go",
   "internal/httpapi/server_discord_configs.go",
   "internal/httpapi/server_discord_waiting_monitor.go",
   "internal/httpapi/server_discord_waiting_monitor_test.go",
