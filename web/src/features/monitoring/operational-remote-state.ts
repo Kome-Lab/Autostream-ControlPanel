@@ -111,7 +111,13 @@ export function operationalStatePresentation(
         : state.kind === "empty"
           ? (locale === "ja" ? "取得は完了しましたが、対象データはありません。" : "Loading completed; there is no data.")
           : (locale === "ja" ? "必要なデータを取得済みです。" : "Required data is available.");
-  return { tone: state.kind === "partial" || stale ? "warning" as const : "ready" as const, text, missing };
+  // When Dashboard node health is missing, stale retained data is the streams snapshot.
+  const staleDashboardWaiting = consumer === "dashboard" && state.kind === "partial" && stale
+    && state.missingSections.includes("services");
+  const notice = staleDashboardWaiting
+    ? text + (locale === "ja" ? "待機一覧は前回取得したデータです。" : " The waiting list shows previously loaded data.")
+    : text;
+  return { tone: state.kind === "partial" || stale ? "warning" as const : "ready" as const, text: notice, missing };
 }
 
 export type StreamOperationalClass = "live" | "waiting" | "attention" | "done" | "unknown";
