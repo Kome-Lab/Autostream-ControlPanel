@@ -85,6 +85,12 @@ func (s *Server) updateCurrentUserAvatar(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, http.StatusBadRequest, map[string]string{"code": "avatar_dimensions_out_of_range"})
 		return
 	}
+	// DecodeConfig checks only metadata. Validate the image before replacing the
+	// existing avatar, after the byte and dimension limits have bounded the work.
+	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"code": "invalid_avatar_image"})
+		return
+	}
 
 	current := currentFromContext(r.Context())
 	sum := sha256.Sum256(data)

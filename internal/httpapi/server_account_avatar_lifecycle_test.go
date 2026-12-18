@@ -3,12 +3,74 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/example/autostream-control-panel/internal/store"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/example/autostream-control-panel/internal/store"
 )
+
+func TestCurrentUserAvatarIncompleteImagePreservesExisting(t *testing.T) {
+	auth := store.NewMemoryAuthStore()
+	if err := auth.AddUser(store.User{ID: "avatar-user", Username: "avatar-user"}, "fixture-password", nil); err != nil {
+		t.Fatal(err)
+	}
+	handler := NewServer(store.NewMemoryStreamStore(), WithAuthStore(auth))
+	cookie, csrf := loginForTest(t, handler, "avatar-user", "fixture-password")
+	upload := func(body []byte, contentType string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPut, "/auth/avatar", bytes.NewReader(body))
+		req.AddCookie(cookie)
+		req.Header.Set("Content-Type", contentType)
+		req.Header.Set("X-CSRF-Token", csrf)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, req)
+		return response
+	}
+	var jpegBody bytes.Buffer
+	if err := jpeg.Encode(&jpegBody, image.NewRGBA(image.Rect(0, 0, 96, 96)), nil); err != nil {
+		t.Fatal(err)
+	}
+	accepted := upload(jpegBody.Bytes(), "image/jpeg")
+	if accepted.Code != http.StatusOK {
+		t.Fatalf("valid JPEG upload status = %d", accepted.Code)
+	}
+	var uploaded struct {
+		AvatarURL string `json:"avatar_url"`
+	}
+	if err := json.NewDecoder(accepted.Body).Decode(&uploaded); err != nil || uploaded.AvatarURL == "" {
+		t.Fatalf("valid JPEG upload did not return an avatar reference: %v", err)
+	}
+	beforeAudit := len(auth.AuditEvents())
+
+	// Simulate an incomplete PNG: its header is readable but the image is not.
+	completePNG := testAvatarPNG(t, 96, 96)
+	incompletePNG := completePNG[:len(completePNG)-12]
+	if _, err := png.DecodeConfig(bytes.NewReader(incompletePNG)); err != nil {
+		t.Fatalf("incomplete fixture must retain its metadata: %v", err)
+	}
+	if _, err := png.Decode(bytes.NewReader(incompletePNG)); err == nil {
+		t.Fatal("incomplete fixture must not decode")
+	}
+	rejected := upload(incompletePNG, "image/png")
+	if rejected.Code != http.StatusBadRequest || !strings.Contains(rejected.Body.String(), `"code":"invalid_avatar_image"`) {
+		t.Errorf("incomplete PNG upload status = %d, want 400 invalid_avatar_image", rejected.Code)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, uploaded.AvatarURL, nil)
+	req.AddCookie(cookie)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, req)
+	if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "image/jpeg" || !bytes.Equal(response.Body.Bytes(), jpegBody.Bytes()) {
+		t.Error("rejected PNG changed the current avatar")
+	}
+	if len(auth.AuditEvents()) != beforeAudit {
+		t.Error("rejected PNG changed the audit count")
+	}
+}
 
 func TestCurrentUserAvatarLifecycle(t *testing.T) {
 	auth := store.NewMemoryAuthStore()
