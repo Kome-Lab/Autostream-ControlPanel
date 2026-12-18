@@ -1890,11 +1890,12 @@
     "destinations": [
       {
         "path": "internal/httpapi/server_account_avatar_lifecycle_test.go",
-        "sha256": "2c945d58934eaee0a703ee83e604a586f8ee89a2a5be0d052c4e9d2d3d2c01ae",
+        "sha256": "c6f3bc52b7a1810bf56b41d159d44af867fdc55ff3c47983bbcfb91760e6d3cc",
         "symbols": [
-          "TestCurrentUserAvatarLifecycle"
+          "TestCurrentUserAvatarLifecycle",
+          "TestCurrentUserAvatarIncompleteImagePreservesExisting"
         ],
-        "physical_lines": 95
+        "physical_lines": 157
       },
       {
         "path": "internal/httpapi/server_stream_archive_references_test.go",
