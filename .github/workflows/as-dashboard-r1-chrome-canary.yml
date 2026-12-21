@@ -1,0 +1,61 @@
+name: AS Dashboard r1 Chrome sandbox canary only
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Chrome sandbox only; never run the Dashboard
+        required: true
+        type: choice
+        options:
+          - chrome-only
+      approval_ref:
+        description: Public-safe owner approval label for this canary (not a token)
+        required: true
+        type: string
+      allow_public_preparation:
+        description: Allow public checkout, pinned image, Debian Snapshot and official Chrome preparation
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: as-dashboard-r1-chrome-canary
+  cancel-in-progress: false
+
+jobs:
+  chrome-canary-only:
+    name: Chrome sandbox canary only (Dashboard not run)
+    if: >-
+      github.repository == 'Kome-Lab/Autostream-ControlPanel' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == 1 &&
+      github.actor == 'Jumala9163' &&
+      github.triggering_actor == github.actor &&
+      inputs.mode == 'chrome-only' &&
+      inputs.allow_public_preparation == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout only the reviewed canary driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: driver
+          persist-credentials: false
+          fetch-depth: 1
+          lfs: false
+          submodules: false
+          sparse-checkout: scripts/ci/as-dashboard-r1-chrome-canary
+          sparse-checkout-cone-mode: false
+      - name: Check isolated Chrome and stop without running the Dashboard
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+          AS_CANARY_MODE: ${{ inputs.mode }}
+          AS_APPROVAL_REF: ${{ inputs.approval_ref }}
+          AS_ALLOW_PUBLIC_PREPARATION: ${{ inputs.allow_public_preparation }}
+        run: bash driver/scripts/ci/as-dashboard-r1-chrome-canary/run.sh chrome-only
